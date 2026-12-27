@@ -97,6 +97,7 @@ test.describe('Phase 1 E2E — Learning Paths, Independent i18n, Theme, Auth RBA
     await page.fill('#auth-password', 'TeacherDemo!2026');
     await page.getByTestId('auth-submit').click();
     await expect(page).toHaveURL(/\/ogretmen/);
+    await page.getByTestId('studio-tab-OFFERINGS').click();
     await expect(page.locator('body')).toContainText('Gelen Özel Ders Başvuruları');
   });
 });

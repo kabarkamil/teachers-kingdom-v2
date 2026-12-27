@@ -6,6 +6,7 @@ export default defineConfig({
   testDir: './e2e',
   timeout: 45_000,
   fullyParallel: false,
+  workers: 2,
   retries: 0,
   reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }]],
   use: {
@@ -23,7 +24,7 @@ export default defineConfig({
       timeout: 30_000,
     },
     {
-      command: `${npmCmd} run dev -w @tk/web`,
+      command: `${npmCmd} run preview -w @tk/web -- --port 5173 --strictPort`,
       url: 'http://localhost:5173',
       reuseExistingServer: true,
       timeout: 30_000,
