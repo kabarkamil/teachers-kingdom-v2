@@ -15,6 +15,8 @@ import { QuizCenterPage } from './pages/QuizCenterPage';
 import { ExamBankPage } from './pages/ExamBankPage';
 import { ArenaPage } from './pages/ArenaPage';
 import { PersonalTrainerPage } from './pages/PersonalTrainerPage';
+import { TeacherStudioPage } from './pages/TeacherStudioPage';
+import { AdminPanelPage } from './pages/AdminPanelPage';
 
 export function App() {
   return (
@@ -37,8 +39,8 @@ export function App() {
             <Route path="/kayit" element={<AuthPage mode="register" />} />
             <Route path="/gizlilik" element={<PrivacyAndConsentsPage />} />
             <Route path="/panel" element={<RoleDashboardPage section="student" />} />
-            <Route path="/ogretmen" element={<RoleDashboardPage section="teacher" />} />
-            <Route path="/yonetim" element={<RoleDashboardPage section="admin" />} />
+            <Route path="/ogretmen" element={<TeacherStudioPage />} />
+            <Route path="/yonetim" element={<AdminPanelPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Layout>

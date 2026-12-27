@@ -77,6 +77,24 @@ export function RoleDashboardPage({
   const [applications, setApplications] = useState<ApplicationRow[]>([]);
   const [adminUsers, setAdminUsers] = useState<AdminUserRow[]>([]);
   const [studentDash, setStudentDash] = useState<StudentDashboardData | null>(null);
+  const [myClasses, setMyClasses] = useState<
+    Array<{ id: string; title: string; language_code: string; level_code: string; teacher_name: string }>
+  >([]);
+  const [myAssignments, setMyAssignments] = useState<
+    Array<{
+      id: string;
+      class_title: string;
+      title: string;
+      instructions: string;
+      skill_tag: string;
+      submission_status: string | null;
+      teacher_feedback: string | null;
+      skill_score: number | null;
+    }>
+  >([]);
+  const [inviteCodeInput, setInviteCodeInput] = useState('');
+  const [classJoinMsg, setClassJoinMsg] = useState<string | null>(null);
+  const [asgDrafts, setAsgDrafts] = useState<Record<string, string>>({});
   const [apiError, setApiError] = useState<string | null>(null);
 
   // Admin pricing update form
@@ -92,6 +110,14 @@ export function RoleDashboardPage({
       apiRequest<StudentDashboardData>('/api/student/dashboard')
         .then(setStudentDash)
         .catch((err: Error) => setApiError(err.message));
+      apiRequest<{ classes: typeof myClasses; assignments: typeof myAssignments }>(
+        '/api/student/classes-and-assignments',
+      )
+        .then((res) => {
+          setMyClasses(res.classes);
+          setMyAssignments(res.assignments);
+        })
+        .catch(() => undefined);
     }
 
     if (section === 'teacher' || section === 'admin') {
@@ -286,6 +312,129 @@ export function RoleDashboardPage({
 
           {studentDash && (
             <>
+              {/* Sınıflarım (Davet Koduyla Katılım) & Ödevlerim */}
+              <div className="md:col-span-2 tk-card p-6 space-y-4" data-testid="student-classes-panel">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="text-lg font-extrabold">
+                    Sınıflarım ({myClasses.length}) &amp; Ödevlerim ({myAssignments.length})
+                  </h2>
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      setClassJoinMsg(null);
+                      try {
+                        await apiRequest('/api/classes/join', {
+                          method: 'POST',
+                          body: JSON.stringify({ inviteCode: inviteCodeInput }),
+                        });
+                        setInviteCodeInput('');
+                        setClassJoinMsg('Sınıfa başarıyla katıldınız!');
+                        const res = await apiRequest<{
+                          classes: typeof myClasses;
+                          assignments: typeof myAssignments;
+                        }>('/api/student/classes-and-assignments');
+                        setMyClasses(res.classes);
+                        setMyAssignments(res.assignments);
+                      } catch (err) {
+                        setClassJoinMsg(err instanceof ApiError ? err.message : 'Katılınamadı.');
+                      }
+                    }}
+                    className="flex gap-2"
+                  >
+                    <input
+                      data-testid="join-invite-input"
+                      value={inviteCodeInput}
+                      onChange={(e) => setInviteCodeInput(e.target.value)}
+                      placeholder="Davet kodu (TK-XXXXXX)"
+                      className="tk-input w-48 py-1.5 text-xs"
+                    />
+                    <button
+                      type="submit"
+                      data-testid="join-class-btn"
+                      className="tk-btn-crimson px-3.5 py-1.5 text-xs cursor-pointer"
+                    >
+                      Sınıfa Katıl
+                    </button>
+                  </form>
+                </div>
+                {classJoinMsg && (
+                  <p data-testid="class-join-msg" className="text-xs font-semibold text-[var(--tk-success)]">
+                    {classJoinMsg}
+                  </p>
+                )}
+                {myClasses.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {myClasses.map((cl) => (
+                      <span
+                        key={cl.id}
+                        className="rounded-lg border px-3 py-1.5 text-xs font-semibold"
+                        style={{ borderColor: 'var(--tk-border)', background: 'var(--tk-surface-alt)' }}
+                      >
+                        {cl.title} · {cl.level_code} ({cl.teacher_name})
+                      </span>
+                    ))}
+                  </div>
+                )}
+                {myAssignments.length > 0 && (
+                  <div className="space-y-2.5 pt-2">
+                    {myAssignments.map((a) => (
+                      <div
+                        key={a.id}
+                        className="rounded-xl border p-3.5 text-xs space-y-2"
+                        style={{ borderColor: 'var(--tk-border)', background: 'var(--tk-surface-alt)' }}
+                      >
+                        <div className="flex justify-between font-bold">
+                          <span>
+                            {a.title} ({a.class_title})
+                          </span>
+                          <span className="font-mono-label text-[var(--tk-crimson)]">
+                            {a.submission_status ?? 'BEKLİYOR'}
+                            {a.skill_score !== null ? ` · ${a.skill_score}/100` : ''}
+                          </span>
+                        </div>
+                        <p className="text-[var(--tk-muted)]">{a.instructions}</p>
+                        {a.teacher_feedback && (
+                          <div className="rounded p-2 bg-[var(--tk-success-soft)] text-[var(--tk-success)] font-semibold">
+                            Öğretmen Geri Bildirimi: {a.teacher_feedback}
+                          </div>
+                        )}
+                        <div className="flex gap-2">
+                          <input
+                            data-testid={`student-asg-input-${a.id}`}
+                            value={asgDrafts[a.id] ?? ''}
+                            onChange={(e) =>
+                              setAsgDrafts((p) => ({ ...p, [a.id]: e.target.value }))
+                            }
+                            placeholder="Ödev yanıtınızı yazın…"
+                            className="tk-input py-1.5 text-xs"
+                          />
+                          <button
+                            type="button"
+                            data-testid={`student-asg-submit-${a.id}`}
+                            onClick={async () => {
+                              await apiRequest(`/api/assignments/${a.id}/submit`, {
+                                method: 'POST',
+                                body: JSON.stringify({
+                                  submissionText: asgDrafts[a.id] || 'Ödev teslim edildi.',
+                                }),
+                              });
+                              const res = await apiRequest<{
+                                classes: typeof myClasses;
+                                assignments: typeof myAssignments;
+                              }>('/api/student/classes-and-assignments');
+                              setMyAssignments(res.assignments);
+                            }}
+                            className="tk-btn-crimson px-3 py-1.5 text-xs cursor-pointer shrink-0"
+                          >
+                            Teslim Et
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
               {/* 18-Path Progress Matrix */}
               <div className="md:col-span-2 tk-card p-6 space-y-3" data-testid="student-progress-matrix">
                 <h2 className="text-lg font-extrabold">18 Öğrenme Yolu İlerleme Matrisi (A1–C2)</h2>

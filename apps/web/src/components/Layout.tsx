@@ -311,7 +311,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </Link>
 
       <footer
-        className="border-t py-8 mt-14"
+        className="border-t pt-8 pb-20 mt-14"
         style={{ borderColor: 'var(--tk-border)', background: 'var(--tk-surface)' }}
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 space-y-4">

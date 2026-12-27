@@ -28,6 +28,7 @@ import { hashPassword, verifyPassword } from './security/password.js';
 import { createRateLimiter } from './security/rateLimit.js';
 import { createLearningRoutes } from './routes/learning.js';
 import { createAssessmentRoutes } from './routes/assessment.js';
+import { createStudioAdminRoutes } from './routes/studioAdmin.js';
 
 export interface CreateAppOptions {
   disableRateLimit?: boolean;
@@ -727,9 +728,10 @@ export function createApp(ctx: DbContext, options: CreateAppOptions = {}) {
     return c.json({ id, status: 'OPEN', createdAt: now }, 201);
   });
 
-  // Mount Phase 2 Learning Modules & Phase 3 Assessment / Trainer APIs
+  // Mount Phase 2, Phase 3 & Phase 4 APIs
   app.route('/api', createLearningRoutes(ctx));
   app.route('/api', createAssessmentRoutes(ctx));
+  app.route('/api', createStudioAdminRoutes(ctx));
 
   app.onError((err, c) => {
     console.error('[API Error]', err);
