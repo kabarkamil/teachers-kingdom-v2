@@ -1,0 +1,130 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+  --tk-bg: #f6f5f1;
+  --tk-surface: #ffffff;
+  --tk-surface-alt: #eeece5;
+  --tk-ink: #14171f;
+  --tk-muted: #525866;
+  --tk-border: #dcd8cd;
+  --tk-navy: #0c1526;
+  --tk-navy-soft: #16233d;
+  --tk-crimson: #7e1321;
+  --tk-crimson-hover: #96192a;
+  --tk-gold: #e5a910;
+  --tk-gold-soft: #fff0a6;
+  --tk-gold-ink: #14171f;
+  --tk-success: #1f6b4b;
+  --tk-success-soft: #e6f4ed;
+  --tk-danger: #b42318;
+  --tk-danger-soft: #fdeceb;
+  --tk-font-display: 'Manrope', system-ui, -apple-system, sans-serif;
+  --tk-font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
+  --tk-font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --tk-bg: #111216;
+  --tk-surface: #1a1c22;
+  --tk-surface-alt: #23262f;
+  --tk-ink: #f4f5f7;
+  --tk-muted: #adb4c2;
+  --tk-border: #313644;
+  --tk-navy: #0a111f;
+  --tk-navy-soft: #132038;
+  --tk-crimson: #a81f32;
+  --tk-crimson-hover: #c4293f;
+  --tk-gold: #f0b929;
+  --tk-gold-soft: #fff0a6;
+  --tk-gold-ink: #111216;
+  --tk-success: #4cc38a;
+  --tk-success-soft: #153326;
+  --tk-danger: #f47c7c;
+  --tk-danger-soft: #3a1c20;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--tk-bg);
+  color: var(--tk-ink);
+  font-family: var(--tk-font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--tk-font-display);
+  letter-spacing: -0.02em;
+}
+
+.font-mono-label {
+  font-family: var(--tk-font-mono);
+}
+
+:focus-visible {
+  outline: 2.5px solid var(--tk-gold);
+  outline-offset: 2px;
+}
+
+.tk-card {
+  background: var(--tk-surface);
+  border: 1px solid var(--tk-border);
+  border-radius: 1rem;
+}
+
+.tk-card-alt {
+  background: var(--tk-surface-alt);
+  border: 1px solid var(--tk-border);
+  border-radius: 1rem;
+}
+
+.tk-btn-gold {
+  background: var(--tk-gold-soft);
+  color: var(--tk-gold-ink);
+  font-weight: 700;
+  border-radius: 0.75rem;
+  border: 1px solid rgba(229, 169, 16, 0.55);
+  transition: transform 120ms ease, filter 120ms ease;
+}
+
+.tk-btn-gold:hover {
+  filter: brightness(0.96);
+}
+
+.tk-btn-crimson {
+  background: var(--tk-crimson);
+  color: #ffffff;
+  font-weight: 700;
+  border-radius: 0.75rem;
+  transition: background-color 140ms ease;
+}
+
+.tk-btn-crimson:hover {
+  background: var(--tk-crimson-hover);
+}
+
+.tk-input {
+  width: 100%;
+  background: var(--tk-surface);
+  color: var(--tk-ink);
+  border: 1px solid var(--tk-border);
+  border-radius: 0.75rem;
+  padding: 0.625rem 0.875rem;
+  font-size: 0.9375rem;
+}
+
+.tk-input:focus {
+  outline: none;
+  border-color: var(--tk-crimson);
+  box-shadow: 0 0 0 3px rgba(126, 19, 33, 0.16);
+}

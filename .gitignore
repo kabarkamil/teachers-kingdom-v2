@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+.npm/
+
+# Build outputs
+dist/
+build/
+*.tsbuildinfo
+
+# Environment & local secrets
+.env
+.env.local
+.env.*.local
+
+# Database files
+data/*.db
+data/*.db-wal
+data/*.db-shm
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+
+# User uploads / recordings (local dev)
+storage/recordings/*
+!storage/recordings/.gitkeep
+
+# Test artifacts
+playwright-report/
+test-results/
+coverage/
+.playwright/
+
+# OS & editor
+.DS_Store
+Thumbs.db
+*.log
