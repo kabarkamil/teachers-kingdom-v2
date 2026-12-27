@@ -70,15 +70,23 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <NavLink to="/ozel-ders" className={navLinkClass}>
               {t(uiLocale, 'navTutoring')}
             </NavLink>
+            <NavLink to="/first-free-class" className={navLinkClass}>
+              FFC
+            </NavLink>
             {user && (
               <NavLink to="/panel" className={navLinkClass}>
                 {t(uiLocale, 'navStudentPanel')}
               </NavLink>
             )}
             {user && (user.role === 'TEACHER' || user.role === 'ADMIN') && (
-              <NavLink to="/ogretmen" className={navLinkClass}>
-                {t(uiLocale, 'navTeacherStudio')}
-              </NavLink>
+              <>
+                <NavLink to="/ogretmen" className={navLinkClass}>
+                  {t(uiLocale, 'navTeacherStudio')}
+                </NavLink>
+                <NavLink to="/operasyon" className={navLinkClass}>
+                  Operasyon
+                </NavLink>
+              </>
             )}
             {user && user.role === 'ADMIN' && (
               <NavLink to="/yonetim" className={navLinkClass}>
@@ -219,6 +227,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <NavLink to="/ozel-ders" className={navLinkClass} onClick={() => setMobileOpen(false)}>
                 {t(uiLocale, 'navTutoring')}
               </NavLink>
+              <NavLink to="/first-free-class" className={navLinkClass} onClick={() => setMobileOpen(false)}>
+                First Free Class (6 Kitap)
+              </NavLink>
               <NavLink to="/gizlilik" className={navLinkClass} onClick={() => setMobileOpen(false)}>
                 {t(uiLocale, 'navPrivacy')}
               </NavLink>
@@ -228,9 +239,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
                 </NavLink>
               )}
               {user && (user.role === 'TEACHER' || user.role === 'ADMIN') && (
-                <NavLink to="/ogretmen" className={navLinkClass} onClick={() => setMobileOpen(false)}>
-                  {t(uiLocale, 'navTeacherStudio')}
-                </NavLink>
+                <>
+                  <NavLink to="/ogretmen" className={navLinkClass} onClick={() => setMobileOpen(false)}>
+                    {t(uiLocale, 'navTeacherStudio')}
+                  </NavLink>
+                  <NavLink to="/operasyon" className={navLinkClass} onClick={() => setMobileOpen(false)}>
+                    Ders Operasyonları
+                  </NavLink>
+                </>
               )}
               {user && user.role === 'ADMIN' && (
                 <NavLink to="/yonetim" className={navLinkClass} onClick={() => setMobileOpen(false)}>

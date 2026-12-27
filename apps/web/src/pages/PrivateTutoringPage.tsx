@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Calculator,
   CalendarClock,
@@ -211,6 +212,13 @@ export function PrivateTutoringPage() {
                 <Phone className="h-4 w-4" />
                 <span>WhatsApp: {contactPhone}</span>
               </a>
+              <Link
+                to="/first-free-class"
+                className="inline-flex items-center gap-2 rounded-xl border border-[#FFF0A6]/40 bg-[#7E1321]/70 px-4 py-3 text-sm font-bold text-[#FFF0A6] hover:bg-[#7E1321]"
+              >
+                <Sparkles className="h-4 w-4" />
+                <span>First Free Class (6 Dijital Kitap) →</span>
+              </Link>
             </div>
           </div>
 

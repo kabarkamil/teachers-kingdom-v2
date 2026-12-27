@@ -17,6 +17,8 @@ import { ArenaPage } from './pages/ArenaPage';
 import { PersonalTrainerPage } from './pages/PersonalTrainerPage';
 import { TeacherStudioPage } from './pages/TeacherStudioPage';
 import { AdminPanelPage } from './pages/AdminPanelPage';
+import { FirstFreeClassPage } from './pages/FirstFreeClassPage';
+import { OperationsPage } from './pages/OperationsPage';
 
 export function App() {
   return (
@@ -35,6 +37,8 @@ export function App() {
             <Route path="/arena" element={<ArenaPage />} />
             <Route path="/egitmen" element={<PersonalTrainerPage />} />
             <Route path="/ozel-ders" element={<PrivateTutoringPage />} />
+            <Route path="/first-free-class" element={<FirstFreeClassPage />} />
+            <Route path="/operasyon" element={<OperationsPage />} />
             <Route path="/giris" element={<AuthPage mode="login" />} />
             <Route path="/kayit" element={<AuthPage mode="register" />} />
             <Route path="/gizlilik" element={<PrivacyAndConsentsPage />} />

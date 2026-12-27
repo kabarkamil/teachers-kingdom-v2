@@ -367,7 +367,7 @@ export function HomePage() {
               { name: 'Özel Ders Tanıtım, Hesaplayıcı & Başvuru', phase: 'Aktif', active: true, to: '/ozel-ders' },
               { name: 'Quiz Merkezi & Sınav Bankası', phase: 'Aktif', active: true, to: '/sinav-bankasi' },
               { name: 'Arena & Persönlicher Trainer', phase: 'Aktif', active: true, to: '/egitmen' },
-              { name: 'Öğretmen Stüdyosu, Sınıflar & 6 FFC Kitabı', phase: 'Faz 4–5 · Sırada', active: false, to: null },
+              { name: 'First Free Class (9 Aşama / 60 Alt Başlık / 6 Kitap)', phase: 'Aktif', active: true, to: '/first-free-class' },
             ].map((item) =>
               item.to && item.to.startsWith('/') ? (
                 <Link
