@@ -6,6 +6,11 @@ import { PrivateTutoringPage } from './pages/PrivateTutoringPage';
 import { AuthPage } from './pages/AuthPage';
 import { PrivacyAndConsentsPage } from './pages/PrivacyAndConsentsPage';
 import { RoleDashboardPage } from './pages/RoleDashboardPage';
+import { UnitWorkspacePage } from './pages/UnitWorkspacePage';
+import { VocabularyHubPage } from './pages/VocabularyHubPage';
+import { KaraokePage } from './pages/KaraokePage';
+import { CharadesPage } from './pages/CharadesPage';
+import { DijipediPage } from './pages/DijipediPage';
 
 export function App() {
   return (
@@ -14,6 +19,11 @@ export function App() {
         <Layout>
           <Routes>
             <Route path="/" element={<HomePage />} />
+            <Route path="/ogren/:lang/:level/unite/:slug" element={<UnitWorkspacePage />} />
+            <Route path="/kelime" element={<VocabularyHubPage />} />
+            <Route path="/karaoke" element={<KaraokePage />} />
+            <Route path="/scharade" element={<CharadesPage />} />
+            <Route path="/dijipedi" element={<DijipediPage />} />
             <Route path="/ozel-ders" element={<PrivateTutoringPage />} />
             <Route path="/giris" element={<AuthPage mode="login" />} />
             <Route path="/kayit" element={<AuthPage mode="register" />} />

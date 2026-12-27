@@ -13,6 +13,7 @@ import {
 import { config } from '../config.js';
 import type { DbContext } from './connection.js';
 import { hashPassword } from '../security/password.js';
+import { seedPhase2Content } from './seedPhase2.js';
 
 const STARTER_UNIT_THEMES: Record<
   LanguageTrackCode,
@@ -383,4 +384,6 @@ export function seedDatabase(ctx: DbContext): void {
     sqlite.exec('ROLLBACK');
     throw err;
   }
+
+  seedPhase2Content(ctx);
 }

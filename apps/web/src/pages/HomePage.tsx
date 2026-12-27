@@ -317,23 +317,28 @@ export function HomePage() {
                 </h4>
                 <div className="grid gap-3 md:grid-cols-2">
                   {pathDetail.units.map((u) => (
-                    <div
+                    <Link
                       key={u.id}
-                      className="rounded-xl border p-4 flex flex-col justify-between gap-2"
+                      to={`/ogren/${pathDetail.languageCode}/${pathDetail.levelCode}/unite/${u.slug}`}
+                      data-testid={`open-unit-${u.slug}`}
+                      className="rounded-xl border p-4 flex flex-col justify-between gap-2 transition hover:border-[var(--tk-crimson)] hover:shadow-sm"
                       style={{ borderColor: 'var(--tk-border)', background: 'var(--tk-surface)' }}
                     >
                       <div>
                         <span className="font-mono-label text-[11px] text-[var(--tk-crimson)] font-bold">
-                          {u.slug.toUpperCase()}
+                          {u.slug.toUpperCase()} · 7 AKTİF MODÜL
                         </span>
                         <div className="font-bold text-base mt-0.5">{u.title[uiLocale]}</div>
                         <p className="text-xs text-[var(--tk-muted)] mt-1">{u.theme[uiLocale]}</p>
                       </div>
-                      <div className="flex items-center gap-2 pt-2 text-xs text-[var(--tk-muted)]">
-                        <Layers className="h-3.5 w-3.5" />
-                        <span>Kelime · Dilbilgisi · Dinleme · Okuma · Yazma · Konuşma · Arabuluculuk (Faz 2)</span>
+                      <div className="flex items-center justify-between gap-2 pt-2 text-xs font-bold text-[var(--tk-crimson)]">
+                        <span className="inline-flex items-center gap-1.5 text-[var(--tk-muted)] font-normal">
+                          <Layers className="h-3.5 w-3.5" />
+                          Kelime · Dilbilgisi · Dinleme · Okuma · Yazma · Konuşma · Arabuluculuk
+                        </span>
+                        <span className="shrink-0">Üniteyi Aç →</span>
                       </div>
-                    </div>
+                    </Link>
                   ))}
                 </div>
               </div>
@@ -354,32 +359,49 @@ export function HomePage() {
           </h2>
           <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-sm">
             {[
-              { name: '18 CEFR A1–C2 Yolu & Can-Do', phase: 'Faz 1 · Aktif', active: true },
-              { name: 'Özel Ders Tanıtım, Hesaplayıcı & Başvuru', phase: 'Faz 1 · Aktif', active: true },
-              { name: 'Kimlik Doğrulama, RBAC & Ayrı İzinler', phase: 'Faz 1 · Aktif', active: true },
-              { name: 'Kelime (SM-2), Dilbilgisi, Okuma, Dinleme', phase: 'Faz 2 · Planlı', active: false },
-              { name: 'Yazma, Konuşma (Mikrofon), Arabuluculuk', phase: 'Faz 2 · Planlı', active: false },
-              { name: 'Karaoke, Scharade & Dijipedi', phase: 'Faz 2 · Planlı', active: false },
-              { name: 'Quiz Merkezi, Sınav Bankası, Arena & Trainer', phase: 'Faz 3 · Planlı', active: false },
-              { name: 'Öğretmen Stüdyosu, Sınıflar & 6 FFC Kitabı', phase: 'Faz 4–5 · Planlı', active: false },
-            ].map((item) => (
-              <div
-                key={item.name}
-                className="rounded-xl border p-3.5"
-                style={{
-                  borderColor: item.active ? 'var(--tk-success)' : 'var(--tk-border)',
-                  background: item.active ? 'var(--tk-success-soft)' : 'var(--tk-surface-alt)',
-                }}
-              >
-                <div
-                  className="font-mono-label text-[11px] font-bold"
-                  style={{ color: item.active ? 'var(--tk-success)' : 'var(--tk-muted)' }}
+              { name: '18 CEFR A1–C2 Yolu & Can-Do', phase: 'Aktif', active: true, to: '#paths-explorer' },
+              { name: 'Kelime (SM-2), Dilbilgisi, Okuma, Dinleme', phase: 'Aktif', active: true, to: '/kelime' },
+              { name: 'Karaoke Stüdyosu (Özgün Ses)', phase: 'Aktif', active: true, to: '/karaoke' },
+              { name: 'Scharade / Sessiz Sinema', phase: 'Aktif', active: true, to: '/scharade' },
+              { name: 'Dijipedi Ansiklopedisi', phase: 'Aktif', active: true, to: '/dijipedi' },
+              { name: 'Özel Ders Tanıtım, Hesaplayıcı & Başvuru', phase: 'Aktif', active: true, to: '/ozel-ders' },
+              { name: 'Quiz Merkezi, Sınav Bankası, Arena & Trainer', phase: 'Faz 3 · Sırada', active: false, to: null },
+              { name: 'Öğretmen Stüdyosu, Sınıflar & 6 FFC Kitabı', phase: 'Faz 4–5 · Sırada', active: false, to: null },
+            ].map((item) =>
+              item.to && item.to.startsWith('/') ? (
+                <Link
+                  key={item.name}
+                  to={item.to}
+                  className="rounded-xl border p-3.5 transition hover:shadow-sm"
+                  style={{
+                    borderColor: 'var(--tk-success)',
+                    background: 'var(--tk-success-soft)',
+                  }}
                 >
-                  {item.phase}
+                  <div className="font-mono-label text-[11px] font-bold text-[var(--tk-success)]">
+                    ✓ {item.phase}
+                  </div>
+                  <div className="mt-1 font-semibold">{item.name} →</div>
+                </Link>
+              ) : (
+                <div
+                  key={item.name}
+                  className="rounded-xl border p-3.5"
+                  style={{
+                    borderColor: item.active ? 'var(--tk-success)' : 'var(--tk-border)',
+                    background: item.active ? 'var(--tk-success-soft)' : 'var(--tk-surface-alt)',
+                  }}
+                >
+                  <div
+                    className="font-mono-label text-[11px] font-bold"
+                    style={{ color: item.active ? 'var(--tk-success)' : 'var(--tk-muted)' }}
+                  >
+                    {item.phase}
+                  </div>
+                  <div className="mt-1 font-semibold">{item.name}</div>
                 </div>
-                <div className="mt-1 font-semibold">{item.name}</div>
-              </div>
-            ))}
+              ),
+            )}
           </div>
         </div>
       </section>

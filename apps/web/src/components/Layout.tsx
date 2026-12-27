@@ -45,11 +45,20 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <NavLink to="/" end className={navLinkClass}>
               {t(uiLocale, 'navHome')}
             </NavLink>
+            <NavLink to="/kelime" className={navLinkClass}>
+              Kelime
+            </NavLink>
+            <NavLink to="/karaoke" className={navLinkClass}>
+              Karaoke
+            </NavLink>
+            <NavLink to="/scharade" className={navLinkClass}>
+              Scharade
+            </NavLink>
+            <NavLink to="/dijipedi" className={navLinkClass}>
+              Dijipedi
+            </NavLink>
             <NavLink to="/ozel-ders" className={navLinkClass}>
               {t(uiLocale, 'navTutoring')}
-            </NavLink>
-            <NavLink to="/gizlilik" className={navLinkClass}>
-              {t(uiLocale, 'navPrivacy')}
             </NavLink>
             {user && (
               <NavLink to="/panel" className={navLinkClass}>
@@ -172,6 +181,18 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <div className="flex flex-col gap-1">
               <NavLink to="/" end className={navLinkClass} onClick={() => setMobileOpen(false)}>
                 {t(uiLocale, 'navHome')}
+              </NavLink>
+              <NavLink to="/kelime" className={navLinkClass} onClick={() => setMobileOpen(false)}>
+                Kelime (SM-2)
+              </NavLink>
+              <NavLink to="/karaoke" className={navLinkClass} onClick={() => setMobileOpen(false)}>
+                Karaoke
+              </NavLink>
+              <NavLink to="/scharade" className={navLinkClass} onClick={() => setMobileOpen(false)}>
+                Scharade / Sessiz Sinema
+              </NavLink>
+              <NavLink to="/dijipedi" className={navLinkClass} onClick={() => setMobileOpen(false)}>
+                Dijipedi
               </NavLink>
               <NavLink to="/ozel-ders" className={navLinkClass} onClick={() => setMobileOpen(false)}>
                 {t(uiLocale, 'navTutoring')}
