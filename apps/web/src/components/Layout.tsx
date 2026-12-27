@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import {
+  Bot,
   Globe,
   LogOut,
   Menu,
@@ -56,6 +57,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
             </NavLink>
             <NavLink to="/dijipedi" className={navLinkClass}>
               Dijipedi
+            </NavLink>
+            <NavLink to="/quiz" className={navLinkClass}>
+              Quiz
+            </NavLink>
+            <NavLink to="/sinav-bankasi" className={navLinkClass}>
+              Sınavlar
+            </NavLink>
+            <NavLink to="/arena" className={navLinkClass}>
+              Arena
             </NavLink>
             <NavLink to="/ozel-ders" className={navLinkClass}>
               {t(uiLocale, 'navTutoring')}
@@ -194,6 +204,18 @@ export function Layout({ children }: { children: React.ReactNode }) {
               <NavLink to="/dijipedi" className={navLinkClass} onClick={() => setMobileOpen(false)}>
                 Dijipedi
               </NavLink>
+              <NavLink to="/quiz" className={navLinkClass} onClick={() => setMobileOpen(false)}>
+                Quiz Merkezi
+              </NavLink>
+              <NavLink to="/sinav-bankasi" className={navLinkClass} onClick={() => setMobileOpen(false)}>
+                Sınav Bankası
+              </NavLink>
+              <NavLink to="/arena" className={navLinkClass} onClick={() => setMobileOpen(false)}>
+                Arena
+              </NavLink>
+              <NavLink to="/egitmen" className={navLinkClass} onClick={() => setMobileOpen(false)}>
+                Persönlicher Trainer
+              </NavLink>
               <NavLink to="/ozel-ders" className={navLinkClass} onClick={() => setMobileOpen(false)}>
                 {t(uiLocale, 'navTutoring')}
               </NavLink>
@@ -277,6 +299,16 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </header>
 
       <main className="flex-1">{children}</main>
+
+      {/* Signature floating Persönlicher Trainer pill matching teacherskingdom.com */}
+      <Link
+        to="/egitmen"
+        data-testid="floating-trainer-btn"
+        className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-full bg-[#FFF0A6] px-4 py-2.5 text-xs font-extrabold text-[#111216] shadow-lg border border-[#E5A910] transition hover:scale-105"
+      >
+        <Bot className="h-4 w-4 text-[#7E1321]" />
+        <span>Persönlicher Trainer</span>
+      </Link>
 
       <footer
         className="border-t py-8 mt-14"

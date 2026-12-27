@@ -14,6 +14,7 @@ import { config } from '../config.js';
 import type { DbContext } from './connection.js';
 import { hashPassword } from '../security/password.js';
 import { seedPhase2Content } from './seedPhase2.js';
+import { seedPhase3Exams } from './seedPhase3.js';
 
 const STARTER_UNIT_THEMES: Record<
   LanguageTrackCode,
@@ -386,4 +387,5 @@ export function seedDatabase(ctx: DbContext): void {
   }
 
   seedPhase2Content(ctx);
+  seedPhase3Exams(ctx);
 }

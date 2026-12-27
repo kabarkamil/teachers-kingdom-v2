@@ -76,55 +76,57 @@ h4 {
   outline-offset: 2px;
 }
 
-.tk-card {
-  background: var(--tk-surface);
-  border: 1px solid var(--tk-border);
-  border-radius: 1rem;
-}
+@layer components {
+  .tk-card {
+    background: var(--tk-surface);
+    border: 1px solid var(--tk-border);
+    border-radius: 1rem;
+  }
 
-.tk-card-alt {
-  background: var(--tk-surface-alt);
-  border: 1px solid var(--tk-border);
-  border-radius: 1rem;
-}
+  .tk-card-alt {
+    background: var(--tk-surface-alt);
+    border: 1px solid var(--tk-border);
+    border-radius: 1rem;
+  }
 
-.tk-btn-gold {
-  background: var(--tk-gold-soft);
-  color: var(--tk-gold-ink);
-  font-weight: 700;
-  border-radius: 0.75rem;
-  border: 1px solid rgba(229, 169, 16, 0.55);
-  transition: transform 120ms ease, filter 120ms ease;
-}
+  .tk-btn-gold {
+    background: var(--tk-gold-soft);
+    color: var(--tk-gold-ink);
+    font-weight: 700;
+    border-radius: 0.75rem;
+    border: 1px solid rgba(229, 169, 16, 0.55);
+    transition: transform 120ms ease, filter 120ms ease;
+  }
 
-.tk-btn-gold:hover {
-  filter: brightness(0.96);
-}
+  .tk-btn-gold:hover {
+    filter: brightness(0.96);
+  }
 
-.tk-btn-crimson {
-  background: var(--tk-crimson);
-  color: #ffffff;
-  font-weight: 700;
-  border-radius: 0.75rem;
-  transition: background-color 140ms ease;
-}
+  .tk-btn-crimson {
+    background: var(--tk-crimson);
+    color: #ffffff;
+    font-weight: 700;
+    border-radius: 0.75rem;
+    transition: background-color 140ms ease;
+  }
 
-.tk-btn-crimson:hover {
-  background: var(--tk-crimson-hover);
-}
+  .tk-btn-crimson:hover {
+    background: var(--tk-crimson-hover);
+  }
 
-.tk-input {
-  width: 100%;
-  background: var(--tk-surface);
-  color: var(--tk-ink);
-  border: 1px solid var(--tk-border);
-  border-radius: 0.75rem;
-  padding: 0.625rem 0.875rem;
-  font-size: 0.9375rem;
-}
+  .tk-input {
+    width: 100%;
+    background: var(--tk-surface);
+    color: var(--tk-ink);
+    border: 1px solid var(--tk-border);
+    border-radius: 0.75rem;
+    padding: 0.625rem 0.875rem;
+    font-size: 0.9375rem;
+  }
 
-.tk-input:focus {
-  outline: none;
-  border-color: var(--tk-crimson);
-  box-shadow: 0 0 0 3px rgba(126, 19, 33, 0.16);
+  .tk-input:focus {
+    outline: none;
+    border-color: var(--tk-crimson);
+    box-shadow: 0 0 0 3px rgba(126, 19, 33, 0.16);
+  }
 }

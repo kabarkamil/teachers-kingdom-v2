@@ -11,6 +11,10 @@ import { VocabularyHubPage } from './pages/VocabularyHubPage';
 import { KaraokePage } from './pages/KaraokePage';
 import { CharadesPage } from './pages/CharadesPage';
 import { DijipediPage } from './pages/DijipediPage';
+import { QuizCenterPage } from './pages/QuizCenterPage';
+import { ExamBankPage } from './pages/ExamBankPage';
+import { ArenaPage } from './pages/ArenaPage';
+import { PersonalTrainerPage } from './pages/PersonalTrainerPage';
 
 export function App() {
   return (
@@ -24,6 +28,10 @@ export function App() {
             <Route path="/karaoke" element={<KaraokePage />} />
             <Route path="/scharade" element={<CharadesPage />} />
             <Route path="/dijipedi" element={<DijipediPage />} />
+            <Route path="/quiz" element={<QuizCenterPage />} />
+            <Route path="/sinav-bankasi" element={<ExamBankPage />} />
+            <Route path="/arena" element={<ArenaPage />} />
+            <Route path="/egitmen" element={<PersonalTrainerPage />} />
             <Route path="/ozel-ders" element={<PrivateTutoringPage />} />
             <Route path="/giris" element={<AuthPage mode="login" />} />
             <Route path="/kayit" element={<AuthPage mode="register" />} />

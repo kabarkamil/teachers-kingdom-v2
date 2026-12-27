@@ -365,7 +365,8 @@ export function HomePage() {
               { name: 'Scharade / Sessiz Sinema', phase: 'Aktif', active: true, to: '/scharade' },
               { name: 'Dijipedi Ansiklopedisi', phase: 'Aktif', active: true, to: '/dijipedi' },
               { name: 'Özel Ders Tanıtım, Hesaplayıcı & Başvuru', phase: 'Aktif', active: true, to: '/ozel-ders' },
-              { name: 'Quiz Merkezi, Sınav Bankası, Arena & Trainer', phase: 'Faz 3 · Sırada', active: false, to: null },
+              { name: 'Quiz Merkezi & Sınav Bankası', phase: 'Aktif', active: true, to: '/sinav-bankasi' },
+              { name: 'Arena & Persönlicher Trainer', phase: 'Aktif', active: true, to: '/egitmen' },
               { name: 'Öğretmen Stüdyosu, Sınıflar & 6 FFC Kitabı', phase: 'Faz 4–5 · Sırada', active: false, to: null },
             ].map((item) =>
               item.to && item.to.startsWith('/') ? (

@@ -26,6 +26,48 @@ interface AdminUserRow {
   isDemoAccount: boolean;
 }
 
+interface StudentDashboardData {
+  matrix: Array<{
+    languageCode: string;
+    levelCode: string;
+    completedActivities: number;
+    totalCoreActivities: number;
+    averageScore: number;
+  }>;
+  mistakes: Array<{
+    id: string;
+    languageCode: string;
+    levelCode: string;
+    skillTag: string;
+    promptSnapshot: string;
+    userAnswer: string;
+    expectedAnswer: string;
+    explanationText: string;
+  }>;
+  favorites: Array<{ id: string; entityType: string; labelSnapshot: string }>;
+  recentExams: Array<{
+    id: string;
+    title: Record<string, string>;
+    scorePercent: number;
+    estimatedLevelNote: string;
+    submittedAt: string;
+  }>;
+  recommendations: Array<{
+    id: string;
+    focusSkill: string;
+    recommendationText: string;
+    status: string;
+    teacherNote: string | null;
+  }>;
+  history: Array<{
+    id: string;
+    moduleType: string;
+    score: number;
+    maxScore: number;
+    createdAt: string;
+  }>;
+}
+
 export function RoleDashboardPage({
   section,
 }: {
@@ -34,6 +76,7 @@ export function RoleDashboardPage({
   const { user, uiLocale, activeLanguage, activeLevel, setActivePath, setUiLocale } = useApp();
   const [applications, setApplications] = useState<ApplicationRow[]>([]);
   const [adminUsers, setAdminUsers] = useState<AdminUserRow[]>([]);
+  const [studentDash, setStudentDash] = useState<StudentDashboardData | null>(null);
   const [apiError, setApiError] = useState<string | null>(null);
 
   // Admin pricing update form
@@ -44,6 +87,12 @@ export function RoleDashboardPage({
   useEffect(() => {
     setApiError(null);
     if (!user) return;
+
+    if (section === 'student') {
+      apiRequest<StudentDashboardData>('/api/student/dashboard')
+        .then(setStudentDash)
+        .catch((err: Error) => setApiError(err.message));
+    }
 
     if (section === 'teacher' || section === 'admin') {
       apiRequest<{ applications: ApplicationRow[] }>('/api/tutoring/applications')
@@ -225,10 +274,145 @@ export function RoleDashboardPage({
             <p className="text-sm text-[var(--tk-muted)]">
               Çocuk Veri Koruması: {user.isMinor ? 'Aktif (<18 · Analitik kilitli kapalı)' : 'Standart yetişkin hesabı'}
             </p>
-            <Link to="/" className="tk-btn-gold inline-block px-4 py-2 text-xs">
-              Aktif Öğrenme Yoluna Git →
-            </Link>
+            <div className="flex flex-wrap gap-2 pt-1">
+              <Link to="/" className="tk-btn-gold inline-block px-4 py-2 text-xs">
+                18 Öğrenme Yolu →
+              </Link>
+              <Link to="/egitmen" className="tk-btn-crimson inline-block px-4 py-2 text-xs">
+                Persönlicher Trainer →
+              </Link>
+            </div>
           </div>
+
+          {studentDash && (
+            <>
+              {/* 18-Path Progress Matrix */}
+              <div className="md:col-span-2 tk-card p-6 space-y-3" data-testid="student-progress-matrix">
+                <h2 className="text-lg font-extrabold">18 Öğrenme Yolu İlerleme Matrisi (A1–C2)</h2>
+                <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-6">
+                  {studentDash.matrix.map((cell) => (
+                    <div
+                      key={`${cell.languageCode}-${cell.levelCode}`}
+                      className="rounded-xl border p-2.5 text-xs"
+                      style={{
+                        borderColor:
+                          cell.completedActivities > 0 ? 'var(--tk-success)' : 'var(--tk-border)',
+                        background:
+                          cell.completedActivities > 0
+                            ? 'var(--tk-success-soft)'
+                            : 'var(--tk-surface-alt)',
+                      }}
+                    >
+                      <div className="font-mono-label font-bold">
+                        {cell.languageCode.slice(0, 2).toUpperCase()} · {cell.levelCode}
+                      </div>
+                      <div className="mt-0.5 text-[11px] text-[var(--tk-muted)]">
+                        {cell.completedActivities}/{cell.totalCoreActivities} modül
+                        {cell.averageScore > 0 ? ` · %${cell.averageScore}` : ''}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Hatalarım */}
+              <div className="tk-card p-6 space-y-3" data-testid="student-mistakes-panel">
+                <h2 className="text-lg font-extrabold">
+                  Hatalarım ({studentDash.mistakes.length})
+                </h2>
+                {studentDash.mistakes.length === 0 ? (
+                  <p className="text-xs text-[var(--tk-muted)]">Açık hata kaydınız bulunmuyor.</p>
+                ) : (
+                  <div className="space-y-2 max-h-72 overflow-y-auto">
+                    {studentDash.mistakes.map((m) => (
+                      <div
+                        key={m.id}
+                        className="rounded-xl border p-3 text-xs space-y-1"
+                        style={{ borderColor: 'var(--tk-border)', background: 'var(--tk-surface-alt)' }}
+                      >
+                        <div className="font-mono-label text-[10px] font-bold text-[var(--tk-crimson)]">
+                          {m.languageCode} · {m.levelCode} · {m.skillTag}
+                        </div>
+                        <div className="font-semibold">{m.promptSnapshot}</div>
+                        <div>
+                          Yanıtın: <span className="line-through text-[var(--tk-danger)]">{m.userAnswer}</span>{' '}
+                          → Doğru: <strong className="text-[var(--tk-success)]">{m.expectedAnswer}</strong>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await apiRequest(`/api/student/mistakes/${m.id}/resolve`, { method: 'POST' });
+                            setStudentDash((prev) =>
+                              prev
+                                ? { ...prev, mistakes: prev.mistakes.filter((x) => x.id !== m.id) }
+                                : prev,
+                            );
+                          }}
+                          className="mt-1 underline font-bold text-[var(--tk-success)] cursor-pointer"
+                        >
+                          Tekrar ettim, çözüldü işaretle
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Favoriler, Sınavlarım ve AI Önerileri */}
+              <div className="tk-card p-6 space-y-4">
+                <div>
+                  <h2 className="text-lg font-extrabold">
+                    Favorilerim ({studentDash.favorites.length})
+                  </h2>
+                  {studentDash.favorites.length === 0 ? (
+                    <p className="text-xs text-[var(--tk-muted)] mt-1">Henüz favori eklenmedi.</p>
+                  ) : (
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {studentDash.favorites.map((f) => (
+                        <span
+                          key={f.id}
+                          className="font-mono-label rounded-lg border px-2.5 py-1 text-xs"
+                          style={{ borderColor: 'var(--tk-border)', background: 'var(--tk-surface-alt)' }}
+                        >
+                          ★ {f.labelSnapshot}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="pt-3 border-t" style={{ borderColor: 'var(--tk-border)' }}>
+                  <h3 className="text-sm font-extrabold">
+                    Sınavlarım ({studentDash.recentExams.length})
+                  </h3>
+                  {studentDash.recentExams.map((ex) => (
+                    <div key={ex.id} className="mt-1.5 text-xs">
+                      <strong>{ex.title[uiLocale] ?? ex.title.tr}</strong> — %{ex.scorePercent}
+                    </div>
+                  ))}
+                </div>
+
+                <div className="pt-3 border-t" style={{ borderColor: 'var(--tk-border)' }}>
+                  <h3 className="text-sm font-extrabold">
+                    Persönlicher Trainer Önerileri ({studentDash.recommendations.length})
+                  </h3>
+                  {studentDash.recommendations.map((rec) => (
+                    <div key={rec.id} className="mt-1.5 rounded-lg p-2 text-xs bg-[var(--tk-surface-alt)]">
+                      <span className="font-mono-label text-[10px] font-bold text-[var(--tk-crimson)]">
+                        [{rec.status}]
+                      </span>{' '}
+                      {rec.recommendationText}
+                      {rec.teacherNote && (
+                        <div className="mt-0.5 font-semibold text-[var(--tk-success)]">
+                          Öğretmen Notu: {rec.teacherNote}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
         </div>
       )}
 
