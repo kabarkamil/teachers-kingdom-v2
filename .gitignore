@@ -7,30 +7,51 @@ dist/
 build/
 *.tsbuildinfo
 
-# Environment & local secrets
+# Environment files & local secrets (NEVER commit real secrets or passwords)
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+*.env.local
+secrets/
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.jks
+credentials*.json
+service-account*.json
 
-# Database files
-data/*.db
-data/*.db-wal
-data/*.db-shm
+# Relational databases, WAL journals & backups (NEVER commit real user/application data)
+data/
+backups/
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
 *.sqlite
+*.sqlite3
 *.sqlite-wal
 *.sqlite-shm
+*.bak
+*.dump
+*.sql.gz
 
-# User uploads / recordings (local dev)
+# User uploads & speaking recordings
 storage/recordings/*
 !storage/recordings/.gitkeep
+uploads/
 
-# Test artifacts
+# Test & coverage artifacts
 playwright-report/
 test-results/
 coverage/
 .playwright/
 
-# OS & editor
+# OS, editor & log files
 .DS_Store
 Thumbs.db
 *.log
+npm-debug.log*
+.vscode/*.local
+.idea/

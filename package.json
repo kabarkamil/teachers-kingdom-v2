@@ -3,6 +3,9 @@
   "version": "2.0.0",
   "private": true,
   "description": "Teachers Kingdom Education Universe v2.0 — Independent TypeScript Full-Stack Language Learning & Private Tutoring Platform",
+  "engines": {
+    "node": ">=22.13.0"
+  },
   "workspaces": [
     "packages/*",
     "apps/*"
@@ -12,6 +15,7 @@
     "dev:api": "npm run dev -w @tk/api",
     "dev:web": "npm run dev -w @tk/web",
     "build": "npm run build -w @tk/shared && npm run build -w @tk/api && npm run build -w @tk/web",
+    "start": "npm run start -w @tk/api",
     "typecheck": "npm run typecheck -w @tk/shared && npm run typecheck -w @tk/api && npm run typecheck -w @tk/web",
     "db:migrate": "npm run db:migrate -w @tk/api",
     "db:seed": "npm run db:seed -w @tk/api",

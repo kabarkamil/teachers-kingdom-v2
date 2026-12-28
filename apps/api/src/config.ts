@@ -19,7 +19,10 @@ export interface AppConfig {
   trustProxy: boolean;
   allowInsecureHttp: boolean;
   seedDemoUsers: boolean;
+  dataDir: string | undefined;
   databaseUrl: string;
+  serveStaticWeb: boolean;
+  webDistDir: string;
   defaultContactPhone: string;
   defaultWhatsappNumber: string;
   defaultOneToOnePriceTry: number;
@@ -31,6 +34,8 @@ export interface AppConfig {
   aiModel: string;
   gaMeasurementId: string;
 }
+
+const configuredDataDir = process.env.DATA_DIR?.trim() || undefined;
 
 export const config: AppConfig = {
   nodeEnv: process.env.NODE_ENV ?? 'development',
@@ -50,9 +55,18 @@ export const config: AppConfig = {
     process.env.SEED_DEMO_USERS !== undefined
       ? process.env.SEED_DEMO_USERS === 'true'
       : !isProduction,
+  dataDir: configuredDataDir,
   databaseUrl:
-    process.env.DATABASE_URL ??
-    path.resolve(__dirname, '../../../data/teachers-kingdom.db'),
+    process.env.DATABASE_URL?.trim() ||
+    (configuredDataDir
+      ? path.join(configuredDataDir, 'teachers-kingdom.db')
+      : path.resolve(__dirname, '../../../data/teachers-kingdom.db')),
+  serveStaticWeb:
+    process.env.SERVE_STATIC_WEB !== undefined
+      ? process.env.SERVE_STATIC_WEB === 'true'
+      : isProduction,
+  webDistDir:
+    process.env.WEB_DIST_DIR?.trim() || path.resolve(__dirname, '../../web/dist'),
   defaultContactPhone: process.env.DEFAULT_CONTACT_PHONE ?? '+90 505 099 07 43',
   defaultWhatsappNumber: process.env.DEFAULT_WHATSAPP_NUMBER ?? '905050990743',
   defaultOneToOnePriceTry: Number(process.env.DEFAULT_ONE_TO_ONE_PRICE_TRY ?? 500),

@@ -31,6 +31,7 @@ import { createLearningRoutes } from './routes/learning.js';
 import { createAssessmentRoutes } from './routes/assessment.js';
 import { createStudioAdminRoutes } from './routes/studioAdmin.js';
 import { createOperationsRoutes } from './routes/operations.js';
+import { registerStaticWebRoutes } from './staticWeb.js';
 
 export interface CreateAppOptions {
   disableRateLimit?: boolean;
@@ -38,6 +39,8 @@ export interface CreateAppOptions {
   webOrigin?: string;
   demoAccountsEnabled?: boolean;
   trustProxy?: boolean;
+  serveStaticWeb?: boolean;
+  webDistDir?: string;
 }
 
 function getUserConsents(ctx: DbContext, userId: string): Record<string, boolean> {
@@ -75,7 +78,7 @@ export function createApp(ctx: DbContext, options: CreateAppOptions = {}) {
     c.header('Permissions-Policy', 'camera=(), geolocation=(), microphone=(self), payment=()');
     c.header(
       'Content-Security-Policy',
-      "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+      "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' https://fonts.gstatic.com data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
     );
     if (isProd) {
       c.header('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
@@ -806,6 +809,12 @@ export function createApp(ctx: DbContext, options: CreateAppOptions = {}) {
   app.route('/api', createAssessmentRoutes(ctx));
   app.route('/api', createStudioAdminRoutes(ctx));
   app.route('/api', createOperationsRoutes(ctx));
+
+  // Optionally serve the pre-built SPA from the same single-process Node server (ideal for Railway Free 0.5 GB RAM)
+  const shouldServeStatic = options.serveStaticWeb ?? config.serveStaticWeb;
+  if (shouldServeStatic) {
+    registerStaticWebRoutes(app, options.webDistDir ?? config.webDistDir);
+  }
 
   app.onError((err, c) => {
     console.error('[API Error]', err);
