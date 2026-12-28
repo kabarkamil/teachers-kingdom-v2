@@ -9,6 +9,7 @@ import { config } from '../config.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export interface DbContext {
+  dbPath: string;
   sqlite: DatabaseSync;
   db: ReturnType<typeof drizzle<typeof schema>>;
   close: () => void;
@@ -49,6 +50,7 @@ export function createDatabase(dbPath: string = config.databaseUrl): DbContext {
 
   let closed = false;
   return {
+    dbPath,
     sqlite,
     db,
     close: () => {

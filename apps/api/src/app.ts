@@ -41,6 +41,16 @@ export interface CreateAppOptions {
   trustProxy?: boolean;
   serveStaticWeb?: boolean;
   webDistDir?: string;
+  noindexSite?: boolean;
+  stagingAccessUser?: string;
+  stagingAccessPassword?: string;
+}
+
+function safeStringEqual(a: string, b: string): boolean {
+  const bufA = Buffer.from(a, 'utf8');
+  const bufB = Buffer.from(b, 'utf8');
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
 }
 
 function getUserConsents(ctx: DbContext, userId: string): Record<string, boolean> {
@@ -65,6 +75,10 @@ export function createApp(ctx: DbContext, options: CreateAppOptions = {}) {
   const effectiveDemoAccountsEnabled =
     options.demoAccountsEnabled ?? (isProd ? false : config.seedDemoUsers);
   const effectiveTrustProxy = options.trustProxy ?? config.trustProxy;
+  const effectiveNoindex = options.noindexSite ?? config.noindexSite;
+  const effectiveGateUser = options.stagingAccessUser ?? config.stagingAccessUser;
+  const effectiveGatePass = options.stagingAccessPassword ?? config.stagingAccessPassword;
+  const stagingGateActive = Boolean(effectiveGateUser && effectiveGatePass);
   const allowedOrigins = parseAllowedOrigins(effectiveWebOrigin, isProd);
   const primaryOrigin = effectiveWebOrigin.split(',')[0]?.trim() || 'http://localhost:5173';
 
@@ -80,10 +94,46 @@ export function createApp(ctx: DbContext, options: CreateAppOptions = {}) {
       'Content-Security-Policy',
       "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' https://fonts.gstatic.com data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
     );
+    if (effectiveNoindex) {
+      c.header('X-Robots-Tag', 'noindex, nofollow, noarchive');
+    }
     if (isProd) {
       c.header('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
     }
   });
+
+  if (effectiveNoindex) {
+    app.get('/robots.txt', (c) =>
+      c.text('User-agent: *\nDisallow: /\n', 200, { 'Content-Type': 'text/plain; charset=utf-8' }),
+    );
+  }
+
+  // Optional HTTP Basic Auth staging access gate (protects temporary test URLs; keeps /api/health open for platform healthcheck)
+  if (stagingGateActive) {
+    app.use('*', async (c, next) => {
+      if (c.req.path === '/api/health' || c.req.path === '/robots.txt') {
+        return next();
+      }
+      const authHeader = c.req.header('authorization') ?? '';
+      if (authHeader.startsWith('Basic ')) {
+        try {
+          const decoded = Buffer.from(authHeader.slice(6).trim(), 'base64').toString('utf8');
+          const sep = decoded.indexOf(':');
+          if (sep > 0) {
+            const u = decoded.slice(0, sep);
+            const p = decoded.slice(sep + 1);
+            if (safeStringEqual(u, effectiveGateUser) && safeStringEqual(p, effectiveGatePass)) {
+              return next();
+            }
+          }
+        } catch {
+          // fall through to 401
+        }
+      }
+      c.header('WWW-Authenticate', 'Basic realm="Teachers Kingdom Test Environment", charset="UTF-8"');
+      return c.text('Bu test ortamı erişim kontrollüdür. Devam etmek için yetkili kullanıcı adı ve şifre gereklidir.', 401);
+    });
+  }
 
   // Strict CORS (dev localhost origins NEVER allowed in production)
   app.use(
@@ -164,6 +214,7 @@ export function createApp(ctx: DbContext, options: CreateAppOptions = {}) {
       learningPathsCount: levelCount,
       paymentsEnabled: false,
       demoAccountsEnabled: effectiveDemoAccountsEnabled,
+      accessGateEnabled: stagingGateActive,
       aiMode: config.aiApiKey ? config.aiProvider : 'local-zero-cost',
     });
   });

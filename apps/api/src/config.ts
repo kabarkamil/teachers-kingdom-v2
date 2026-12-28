@@ -23,6 +23,12 @@ export interface AppConfig {
   databaseUrl: string;
   serveStaticWeb: boolean;
   webDistDir: string;
+  noindexSite: boolean;
+  stagingAccessUser: string;
+  stagingAccessPassword: string;
+  bootstrapAdminEmail: string;
+  bootstrapAdminPassword: string;
+  bootstrapAdminName: string;
   defaultContactPhone: string;
   defaultWhatsappNumber: string;
   defaultOneToOnePriceTry: number;
@@ -67,6 +73,12 @@ export const config: AppConfig = {
       : isProduction,
   webDistDir:
     process.env.WEB_DIST_DIR?.trim() || path.resolve(__dirname, '../../web/dist'),
+  noindexSite: process.env.NOINDEX_SITE === 'true',
+  stagingAccessUser: process.env.STAGING_ACCESS_USER?.trim() ?? '',
+  stagingAccessPassword: process.env.STAGING_ACCESS_PASSWORD ?? '',
+  bootstrapAdminEmail: process.env.BOOTSTRAP_ADMIN_EMAIL?.trim() ?? '',
+  bootstrapAdminPassword: process.env.BOOTSTRAP_ADMIN_PASSWORD ?? '',
+  bootstrapAdminName: process.env.BOOTSTRAP_ADMIN_NAME?.trim() ?? '',
   defaultContactPhone: process.env.DEFAULT_CONTACT_PHONE ?? '+90 505 099 07 43',
   defaultWhatsappNumber: process.env.DEFAULT_WHATSAPP_NUMBER ?? '905050990743',
   defaultOneToOnePriceTry: Number(process.env.DEFAULT_ONE_TO_ONE_PRICE_TRY ?? 500),

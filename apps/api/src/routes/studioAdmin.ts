@@ -1,4 +1,7 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { cefrLevelSchema, languageTrackSchema, userRoleSchema } from '@tk/shared';
@@ -742,6 +745,148 @@ export function createStudioAdminRoutes(ctx: DbContext) {
       .run(parsed.data.status, parsed.data.adminNote, new Date().toISOString(), id);
     if (res.changes === 0) return c.json({ error: 'NOT_FOUND' }, 404);
     return c.json({ ok: true });
+  });
+
+  // ============================================================
+  // ADMIN SQLITE BACKUP & ISOLATED RESTORE VERIFICATION (ZERO-COST PERSISTENT VOLUME OPS)
+  // ============================================================
+  function getBackupsDir(): string | null {
+    if (!ctx.dbPath || ctx.dbPath === ':memory:') return null;
+    const dir = path.join(path.dirname(path.resolve(ctx.dbPath)), 'backups');
+    fs.mkdirSync(dir, { recursive: true });
+    return dir;
+  }
+
+  const SAFE_BACKUP_NAME = /^backup-[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}-[0-9]{2}-[0-9]{2}-[0-9]{3}Z\.db$/;
+
+  routes.get('/admin/backups', requireRole('ADMIN'), (c) => {
+    const dir = getBackupsDir();
+    if (!dir) {
+      return c.json({ backups: [], note: 'In-memory database does not store disk backups.' });
+    }
+    const files = fs
+      .readdirSync(dir)
+      .filter((f) => SAFE_BACKUP_NAME.test(f))
+      .sort()
+      .reverse()
+      .map((filename) => {
+        const st = fs.statSync(path.join(dir, filename));
+        return {
+          filename,
+          sizeBytes: st.size,
+          createdAt: st.mtime.toISOString(),
+        };
+      });
+    return c.json({ backups: files });
+  });
+
+  routes.post('/admin/backups/create', requireRole('ADMIN'), (c) => {
+    const dir = getBackupsDir();
+    if (!dir) {
+      return c.json(
+        { error: 'UNSUPPORTED_IN_MEMORY', message: 'Dosya tabanlı SQLite veritabanı gereklidir.' },
+        400,
+      );
+    }
+
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+    const filename = `backup-${stamp}.db`;
+    const targetPath = path.join(dir, filename);
+    const escapedPath = targetPath.replace(/'/g, "''");
+
+    ctx.sqlite.exec(`VACUUM INTO '${escapedPath}';`);
+
+    const buf = fs.readFileSync(targetPath);
+    const sha256 = crypto.createHash('sha256').update(buf).digest('hex');
+
+    const verifyDb = new DatabaseSync(targetPath, { readOnly: true });
+    let integrityCheck = 'unknown';
+    try {
+      const row = verifyDb.prepare('PRAGMA integrity_check').get() as { integrity_check: string };
+      integrityCheck = row.integrity_check;
+    } finally {
+      verifyDb.close();
+    }
+
+    return c.json(
+      {
+        backup: {
+          filename,
+          sizeBytes: buf.length,
+          sha256,
+          integrityCheck,
+          createdAt: new Date().toISOString(),
+        },
+      },
+      201,
+    );
+  });
+
+  routes.post('/admin/backups/verify-restore', requireRole('ADMIN'), async (c) => {
+    const dir = getBackupsDir();
+    if (!dir) {
+      return c.json({ error: 'UNSUPPORTED_IN_MEMORY' }, 400);
+    }
+
+    const body = await c.req.json().catch(() => null);
+    const parsed = z
+      .object({
+        filename: z.string().regex(SAFE_BACKUP_NAME, 'Geçersiz yedek dosya adı.'),
+        checkApplicationId: z.string().trim().max(80).optional(),
+      })
+      .safeParse(body);
+    if (!parsed.success) {
+      return c.json({ error: 'VALIDATION_ERROR', issues: parsed.error.flatten().fieldErrors }, 400);
+    }
+
+    const sourcePath = path.join(dir, parsed.data.filename);
+    if (!fs.existsSync(sourcePath)) {
+      return c.json({ error: 'BACKUP_NOT_FOUND' }, 404);
+    }
+
+    const drillPath = path.join(dir, `.restore-drill-${crypto.randomUUID().slice(0, 12)}.db`);
+    fs.copyFileSync(sourcePath, drillPath);
+
+    try {
+      const restored = new DatabaseSync(drillPath);
+      try {
+        const integrity = (
+          restored.prepare('PRAGMA integrity_check').get() as { integrity_check: string }
+        ).integrity_check;
+        const countOf = (table: string) =>
+          (restored.prepare(`SELECT COUNT(*) AS cnt FROM ${table}`).get() as { cnt: number }).cnt;
+
+        const counts = {
+          cefrLevels: countOf('cefr_levels'),
+          ffcBooks: countOf('ffc_books'),
+          ffcSections: countOf('ffc_sections'),
+          users: countOf('users'),
+          tutoringApplications: countOf('tutoring_applications'),
+          ffcSessions: countOf('ffc_sessions'),
+        };
+
+        let containsApplicationId: boolean | null = null;
+        if (parsed.data.checkApplicationId) {
+          const found = restored
+            .prepare('SELECT 1 FROM tutoring_applications WHERE id = ?')
+            .get(parsed.data.checkApplicationId);
+          containsApplicationId = Boolean(found);
+        }
+
+        return c.json({
+          ok: integrity === 'ok',
+          filename: parsed.data.filename,
+          integrityCheck: integrity,
+          restoredBytes: fs.statSync(drillPath).size,
+          counts,
+          containsApplicationId,
+        });
+      } finally {
+        restored.close();
+      }
+    } finally {
+      fs.rmSync(drillPath, { force: true });
+    }
   });
 
   return routes;
