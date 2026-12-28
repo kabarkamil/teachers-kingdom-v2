@@ -1640,11 +1640,20 @@ export function seedPhase2Content(ctx: DbContext): void {
     }
 
     // ===================== DIJIPEDI ENCYCLOPEDIA ARTICLES =====================
+    const hasTeacherUser = Boolean(
+      sqlite.prepare("SELECT 1 FROM users WHERE id = 'usr_teacher_kamil'").get(),
+    );
+    const hasAdminUser = Boolean(
+      sqlite.prepare("SELECT 1 FROM users WHERE id = 'usr_admin_demo'").get(),
+    );
+    const seedAuthorId = hasTeacherUser ? 'usr_teacher_kamil' : null;
+    const seedApprovedBy = hasAdminUser ? 'usr_admin_demo' : null;
+
     const insertDijipedi = sqlite.prepare(`
       INSERT OR IGNORE INTO dijipedi_articles (
         id, slug, language_code, level_code, topic, title_i18n_json, summary_i18n_json, body_i18n_json,
         status, author_id, approved_by, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'PUBLISHED', 'usr_teacher_kamil', 'usr_admin_demo', ?, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'PUBLISHED', ?, ?, ?, ?)
     `);
 
     const dijipediSeeds = [
@@ -1720,6 +1729,8 @@ export function seedPhase2Content(ctx: DbContext): void {
         JSON.stringify(d.title),
         JSON.stringify(d.summary),
         JSON.stringify(d.body),
+        seedAuthorId,
+        seedApprovedBy,
         now,
         now,
       );

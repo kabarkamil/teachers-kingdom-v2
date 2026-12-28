@@ -432,24 +432,28 @@ export function seedPhase5FfcAndOperations(ctx: DbContext): void {
       );
     }
 
-    // Seed initial tutoring profile for demo student (with 0 fake completed lessons, clean starting state!)
-    sqlite
-      .prepare(
-        `INSERT OR IGNORE INTO student_tutoring_profiles (
-          id, user_id, language_code, current_level, preferred_format, lesson_mode,
-          purchased_credits, completed_paid_count, remaining_credits, referral_code,
-          status, notes, created_at, updated_at
-        ) VALUES ('stp_demo_student', 'usr_student_demo', 'de-for-tr', 'A1', 'ONLINE', 'ONE_TO_ONE', 0, 0, 0, 'REF-DEMO1', 'ACTIVE', 'Demo öğrenci takip profili', ?, ?)`,
-      )
-      .run(now, now);
+    // Seed initial tutoring profile for demo student ONLY if demo student exists (never in production)
+    const hasDemoStudent = Boolean(
+      sqlite.prepare("SELECT 1 FROM users WHERE id = 'usr_student_demo'").get(),
+    );
+    if (hasDemoStudent) {
+      sqlite
+        .prepare(
+          `INSERT OR IGNORE INTO student_tutoring_profiles (
+            id, user_id, language_code, current_level, preferred_format, lesson_mode,
+            purchased_credits, completed_paid_count, remaining_credits, referral_code,
+            status, notes, created_at, updated_at
+          ) VALUES ('stp_demo_student', 'usr_student_demo', 'de-for-tr', 'A1', 'ONLINE', 'ONE_TO_ONE', 0, 0, 0, 'REF-DEMO1', 'ACTIVE', 'Demo öğrenci takip profili', ?, ?)`,
+        )
+        .run(now, now);
 
-    // Seed 1 initial First Free Class entitlement for demo student
-    sqlite
-      .prepare(
-        `INSERT OR IGNORE INTO free_class_ledger (id, student_id, kind, delta, reason, created_at)
-         VALUES ('fcl_demo_first', 'usr_student_demo', 'FIRST', 1, 'Yeni öğrenci First Free Class hakkı (süre sınırı yok)', ?)`,
-      )
-      .run(now);
+      sqlite
+        .prepare(
+          `INSERT OR IGNORE INTO free_class_ledger (id, student_id, kind, delta, reason, created_at)
+           VALUES ('fcl_demo_first', 'usr_student_demo', 'FIRST', 1, 'Yeni öğrenci First Free Class hakkı (süre sınırı yok)', ?)`,
+        )
+        .run(now);
+    }
 
     sqlite.exec('COMMIT');
   } catch (err) {

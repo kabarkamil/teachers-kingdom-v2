@@ -10,11 +10,16 @@ export function seedPhase3Exams(ctx: DbContext): void {
 
   sqlite.exec('BEGIN');
   try {
+    const hasTeacherUser = Boolean(
+      sqlite.prepare("SELECT 1 FROM users WHERE id = 'usr_teacher_kamil'").get(),
+    );
+    const seedAuthorId = hasTeacherUser ? 'usr_teacher_kamil' : null;
+
     const insertExam = sqlite.prepare(`
       INSERT OR IGNORE INTO exam_definitions (
         id, language_id, level_code, exam_type, title_i18n_json, description_i18n_json,
         time_limit_seconds, pass_percent, status, author_id, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'PUBLISHED', 'usr_teacher_kamil', ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'PUBLISHED', ?, ?)
     `);
 
     const insertQ = sqlite.prepare(`
@@ -107,6 +112,7 @@ export function seedPhase3Exams(ctx: DbContext): void {
         ex.desc,
         ex.timeLimit,
         ex.passPercent,
+        seedAuthorId,
         now,
       );
       ex.questions.forEach((q, idx) => {

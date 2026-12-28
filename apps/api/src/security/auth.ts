@@ -26,18 +26,32 @@ export type AppVariables = {
   sessionId: string | null;
 };
 
+function getCookieDeleteOptions() {
+  return {
+    path: '/',
+    ...(config.cookieDomain ? { domain: config.cookieDomain } : {}),
+  };
+}
+
 export function createSession(
   ctx: DbContext,
   c: Context,
   userId: string,
+  options: { isProduction?: boolean } = {},
 ): { sessionId: string; expiresAt: string } {
   const token = generateOpaqueToken();
   const tokenHash = hashToken(token);
   const sessionId = `ses_${crypto.randomUUID()}`;
   const now = new Date();
+  const nowIso = now.toISOString();
   const expiresAt = new Date(
     now.getTime() + config.sessionTtlDays * 24 * 60 * 60 * 1000,
   ).toISOString();
+
+  // Prune already-expired sessions for this account on sign-in
+  ctx.sqlite
+    .prepare('DELETE FROM sessions WHERE user_id = ? AND expires_at <= ?')
+    .run(userId, nowIso);
 
   ctx.sqlite
     .prepare(
@@ -49,15 +63,17 @@ export function createSession(
       tokenHash,
       expiresAt,
       c.req.header('user-agent')?.slice(0, 200) ?? null,
-      now.toISOString(),
+      nowIso,
     );
 
+  const isProd = options.isProduction ?? config.isProduction;
   setCookie(c, config.sessionCookieName, token, {
     httpOnly: true,
     sameSite: 'Lax',
-    secure: config.isProduction,
+    secure: isProd && !config.allowInsecureHttp,
     path: '/',
     maxAge: config.sessionTtlDays * 24 * 60 * 60,
+    ...(config.cookieDomain ? { domain: config.cookieDomain } : {}),
   });
 
   return { sessionId, expiresAt };
@@ -68,12 +84,27 @@ export function destroySession(ctx: DbContext, c: Context): void {
   if (token) {
     ctx.sqlite.prepare('DELETE FROM sessions WHERE token_hash = ?').run(hashToken(token));
   }
-  deleteCookie(c, config.sessionCookieName, { path: '/' });
+  deleteCookie(c, config.sessionCookieName, getCookieDeleteOptions());
+}
+
+export function destroyAllUserSessions(
+  ctx: DbContext,
+  userId: string,
+  c?: Context,
+): number {
+  const result = ctx.sqlite.prepare('DELETE FROM sessions WHERE user_id = ?').run(userId);
+  if (c) {
+    deleteCookie(c, config.sessionCookieName, getCookieDeleteOptions());
+  }
+  return Number(result.changes ?? 0);
 }
 
 export function attachAuthMiddleware(
   ctx: DbContext,
+  options: { isProduction?: boolean } = {},
 ): MiddlewareHandler<{ Variables: AppVariables }> {
+  const isProd = options.isProduction ?? config.isProduction;
+
   return async (c, next) => {
     c.set('user', null);
     c.set('sessionId', null);
@@ -94,9 +125,10 @@ export function attachAuthMiddleware(
 
       if (row) {
         const expired = new Date(String(row.expires_at)).getTime() <= Date.now();
-        if (expired || row.status !== 'ACTIVE') {
+        const blockedDemo = isProd && Boolean(row.is_demo_account);
+        if (expired || row.status !== 'ACTIVE' || blockedDemo) {
           ctx.sqlite.prepare('DELETE FROM sessions WHERE id = ?').run(String(row.session_id));
-          deleteCookie(c, config.sessionCookieName, { path: '/' });
+          deleteCookie(c, config.sessionCookieName, getCookieDeleteOptions());
         } else {
           c.set('sessionId', String(row.session_id));
           c.set('user', {

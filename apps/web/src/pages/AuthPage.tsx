@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Lock, Shield, UserPlus } from 'lucide-react';
 import { CEFR_LEVELS, LANGUAGE_TRACK_CODES, LANGUAGE_TRACKS, type CefrLevel, type LanguageTrackCode } from '@tk/shared';
@@ -19,6 +19,22 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
 
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [demoAccountsEnabled, setDemoAccountsEnabled] = useState(false);
+
+  useEffect(() => {
+    if (mode !== 'login') return;
+    let active = true;
+    apiRequest<{ demoAccountsEnabled?: boolean }>('/api/health')
+      .then((res) => {
+        if (active) setDemoAccountsEnabled(Boolean(res.demoAccountsEnabled));
+      })
+      .catch(() => {
+        if (active) setDemoAccountsEnabled(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [mode]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -230,9 +246,9 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         </p>
       </div>
 
-      {/* Clearly Labelled Local Development / Test Demo Accounts */}
-      {mode === 'login' && (
-        <div className="tk-card-alt p-5 space-y-2.5 text-xs">
+      {/* Clearly Labelled Local Development / Test Demo Accounts — hidden automatically when disabled in production */}
+      {mode === 'login' && demoAccountsEnabled && (
+        <div data-testid="demo-accounts-box" className="tk-card-alt p-5 space-y-2.5 text-xs">
           <div className="font-mono-label font-bold uppercase text-[var(--tk-muted)]">
             Yerel Test / Demo Hesapları (Yalnızca Geliştirme &amp; Doğrulama İçin)
           </div>

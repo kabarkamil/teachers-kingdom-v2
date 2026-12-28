@@ -119,9 +119,14 @@ const STARTER_UNIT_THEMES: Record<
   },
 };
 
-export function seedDatabase(ctx: DbContext): void {
+export interface SeedOptions {
+  seedDemoUsers?: boolean;
+}
+
+export function seedDatabase(ctx: DbContext, options: SeedOptions = {}): void {
   const { sqlite } = ctx;
   const now = new Date().toISOString();
+  const shouldSeedDemoUsers = options.seedDemoUsers ?? config.seedDemoUsers;
 
   sqlite.exec('BEGIN');
   try {
@@ -313,70 +318,72 @@ export function seedDatabase(ctx: DbContext): void {
       now,
     );
 
-    // 6. Seed clearly-flagged demo/test accounts (never shown as fake landing-page testimonials)
-    const demoUsers = [
-      {
-        id: 'usr_admin_demo',
-        email: 'admin@teacherskingdom.local',
-        password: 'AdminDemo!2026',
-        displayName: 'Sistem Yöneticisi (Demo)',
-        role: 'ADMIN',
-        isMinor: 0,
-      },
-      {
-        id: 'usr_teacher_kamil',
-        email: 'kamil@teacherskingdom.local',
-        password: 'TeacherDemo!2026',
-        displayName: 'Kamil Teacher',
-        role: 'TEACHER',
-        isMinor: 0,
-      },
-      {
-        id: 'usr_student_demo',
-        email: 'student@teacherskingdom.local',
-        password: 'StudentDemo!2026',
-        displayName: 'Demo Öğrenci',
-        role: 'STUDENT',
-        isMinor: 0,
-      },
-      {
-        id: 'usr_minor_demo',
-        email: 'minor@teacherskingdom.local',
-        password: 'MinorDemo!2026',
-        displayName: 'Genç Öğrenci (Demo <18)',
-        role: 'STUDENT',
-        isMinor: 1,
-      },
-    ];
+    // 6. Seed clearly-flagged demo/test accounts ONLY when enabled (never in production)
+    if (shouldSeedDemoUsers) {
+      const demoUsers = [
+        {
+          id: 'usr_admin_demo',
+          email: 'admin@teacherskingdom.local',
+          password: 'AdminDemo!2026',
+          displayName: 'Sistem Yöneticisi (Demo)',
+          role: 'ADMIN',
+          isMinor: 0,
+        },
+        {
+          id: 'usr_teacher_kamil',
+          email: 'kamil@teacherskingdom.local',
+          password: 'TeacherDemo!2026',
+          displayName: 'Kamil Teacher',
+          role: 'TEACHER',
+          isMinor: 0,
+        },
+        {
+          id: 'usr_student_demo',
+          email: 'student@teacherskingdom.local',
+          password: 'StudentDemo!2026',
+          displayName: 'Demo Öğrenci',
+          role: 'STUDENT',
+          isMinor: 0,
+        },
+        {
+          id: 'usr_minor_demo',
+          email: 'minor@teacherskingdom.local',
+          password: 'MinorDemo!2026',
+          displayName: 'Genç Öğrenci (Demo <18)',
+          role: 'STUDENT',
+          isMinor: 1,
+        },
+      ];
 
-    const insertUser = sqlite.prepare(`
-      INSERT OR IGNORE INTO users (
-        id, email, password_hash, display_name, role, is_minor,
-        ui_locale, active_language_code, active_level_code, english_accent,
-        theme, status, is_demo_account, created_at, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, 'tr', 'de-for-tr', 'A1', 'British English', 'light', 'ACTIVE', 1, ?, ?)
-    `);
+      const insertUser = sqlite.prepare(`
+        INSERT OR IGNORE INTO users (
+          id, email, password_hash, display_name, role, is_minor,
+          ui_locale, active_language_code, active_level_code, english_accent,
+          theme, status, is_demo_account, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, 'tr', 'de-for-tr', 'A1', 'British English', 'light', 'ACTIVE', 1, ?, ?)
+      `);
 
-    const insertConsent = sqlite.prepare(`
-      INSERT OR IGNORE INTO user_consents (id, user_id, consent_type, granted, updated_at)
-      VALUES (?, ?, ?, 0, ?)
-    `);
+      const insertConsent = sqlite.prepare(`
+        INSERT OR IGNORE INTO user_consents (id, user_id, consent_type, granted, updated_at)
+        VALUES (?, ?, ?, 0, ?)
+      `);
 
-    for (const u of demoUsers) {
-      const existing = sqlite.prepare('SELECT id FROM users WHERE email = ?').get(u.email);
-      if (!existing) {
-        insertUser.run(
-          u.id,
-          u.email,
-          hashPassword(u.password),
-          u.displayName,
-          u.role,
-          u.isMinor,
-          now,
-          now,
-        );
-        for (const ct of CONSENT_TYPES) {
-          insertConsent.run(`cns_${crypto.randomUUID().slice(0, 8)}`, u.id, ct, now);
+      for (const u of demoUsers) {
+        const existing = sqlite.prepare('SELECT id FROM users WHERE email = ?').get(u.email);
+        if (!existing) {
+          insertUser.run(
+            u.id,
+            u.email,
+            hashPassword(u.password),
+            u.displayName,
+            u.role,
+            u.isMinor,
+            now,
+            now,
+          );
+          for (const ct of CONSENT_TYPES) {
+            insertConsent.run(`cns_${crypto.randomUUID().slice(0, 8)}`, u.id, ct, now);
+          }
         }
       }
     }

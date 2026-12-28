@@ -3,6 +3,9 @@ import type { UiLocale } from '@tk/shared';
 export const TRANSLATIONS: Record<UiLocale, Record<string, string>> = {
   tr: {
     navHome: 'Öğrenme Evreni',
+    navLearnMenu: 'Modüller & Sınav',
+    navTutoringShort: 'Özel Ders',
+    navWorkspacesMenu: 'Paneller',
     navTutoring: 'Özel Ders & Başvuru',
     navPrivacy: 'Gizlilik & İzinler',
     navStudentPanel: 'Öğrenci Paneli',
@@ -73,6 +76,9 @@ export const TRANSLATIONS: Record<UiLocale, Record<string, string>> = {
   },
   en: {
     navHome: 'Learning Universe',
+    navLearnMenu: 'Modules & Exams',
+    navTutoringShort: 'Tutoring',
+    navWorkspacesMenu: 'Workspaces',
     navTutoring: 'Private Tutoring & Apply',
     navPrivacy: 'Privacy & Consents',
     navStudentPanel: 'Student Dashboard',
@@ -143,6 +149,9 @@ export const TRANSLATIONS: Record<UiLocale, Record<string, string>> = {
   },
   de: {
     navHome: 'Lernuniversum',
+    navLearnMenu: 'Module & Tests',
+    navTutoringShort: 'Unterricht',
+    navWorkspacesMenu: 'Bereiche',
     navTutoring: 'Einzelunterricht & Anfrage',
     navPrivacy: 'Datenschutz & Einwilligung',
     navStudentPanel: 'Lernenden-Bereich',

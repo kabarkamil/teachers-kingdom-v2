@@ -14,11 +14,12 @@ import {
   updatePreferencesSchema,
   updatePricingSchema,
 } from '@tk/shared';
-import { config } from './config.js';
+import { config, parseAllowedOrigins } from './config.js';
 import type { DbContext } from './db/connection.js';
 import {
   attachAuthMiddleware,
   createSession,
+  destroyAllUserSessions,
   destroySession,
   requireAuth,
   requireRole,
@@ -33,6 +34,10 @@ import { createOperationsRoutes } from './routes/operations.js';
 
 export interface CreateAppOptions {
   disableRateLimit?: boolean;
+  isProduction?: boolean;
+  webOrigin?: string;
+  demoAccountsEnabled?: boolean;
+  trustProxy?: boolean;
 }
 
 function getUserConsents(ctx: DbContext, userId: string): Record<string, boolean> {
@@ -52,28 +57,38 @@ function getUserConsents(ctx: DbContext, userId: string): Record<string, boolean
 
 export function createApp(ctx: DbContext, options: CreateAppOptions = {}) {
   const app = new Hono<{ Variables: AppVariables }>();
+  const isProd = options.isProduction ?? config.isProduction;
+  const effectiveWebOrigin = options.webOrigin ?? config.webOrigin;
+  const effectiveDemoAccountsEnabled =
+    options.demoAccountsEnabled ?? (isProd ? false : config.seedDemoUsers);
+  const effectiveTrustProxy = options.trustProxy ?? config.trustProxy;
+  const allowedOrigins = parseAllowedOrigins(effectiveWebOrigin, isProd);
+  const primaryOrigin = effectiveWebOrigin.split(',')[0]?.trim() || 'http://localhost:5173';
 
-  // Security headers
+  // Defensive HTTP security headers
   app.use('*', async (c, next) => {
     await next();
     c.header('X-Content-Type-Options', 'nosniff');
     c.header('X-Frame-Options', 'DENY');
     c.header('Referrer-Policy', 'strict-origin-when-cross-origin');
     c.header('X-XSS-Protection', '0');
+    c.header('Permissions-Policy', 'camera=(), geolocation=(), microphone=(self), payment=()');
+    c.header(
+      'Content-Security-Policy',
+      "default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+    );
+    if (isProd) {
+      c.header('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    }
   });
 
-  // CORS
+  // Strict CORS (dev localhost origins NEVER allowed in production)
   app.use(
     '/api/*',
     cors({
       origin: (origin) => {
-        const allowed = new Set([
-          config.webOrigin,
-          'http://localhost:5173',
-          'http://127.0.0.1:5173',
-          'http://localhost:4173',
-        ]);
-        return origin && allowed.has(origin) ? origin : config.webOrigin;
+        if (origin && allowedOrigins.has(origin)) return origin;
+        return primaryOrigin;
       },
       credentials: true,
       allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
@@ -81,17 +96,57 @@ export function createApp(ctx: DbContext, options: CreateAppOptions = {}) {
     }),
   );
 
+  // CSRF defense-in-depth on state-changing requests (Origin + Sec-Fetch-Site validation)
+  app.use('/api/*', async (c, next) => {
+    const method = c.req.method.toUpperCase();
+    if (method === 'POST' || method === 'PUT' || method === 'PATCH' || method === 'DELETE') {
+      const origin = c.req.header('origin');
+      if (origin && !allowedOrigins.has(origin)) {
+        return c.json(
+          {
+            error: 'CSRF_ORIGIN_MISMATCH',
+            message: 'İstek kaynağı doğrulanamadı.',
+          },
+          403,
+        );
+      }
+      const secFetchSite = c.req.header('sec-fetch-site');
+      if (!origin && secFetchSite === 'cross-site') {
+        return c.json(
+          {
+            error: 'CSRF_CROSS_SITE_BLOCKED',
+            message: 'Çapraz kaynaklı yazma isteği güvenlik nedeniyle engellendi.',
+          },
+          403,
+        );
+      }
+    }
+    await next();
+  });
+
   // Attach authenticated user from HttpOnly session cookie
-  app.use('/api/*', attachAuthMiddleware(ctx));
+  app.use('/api/*', attachAuthMiddleware(ctx, { isProduction: isProd }));
 
   // Rate limiters
   const authLimiter = options.disableRateLimit
     ? async (_c: unknown, next: () => Promise<void>) => next()
-    : createRateLimiter({ windowMs: 60_000, maxRequests: 25, keyPrefix: 'auth' });
+    : createRateLimiter({
+        windowMs: 60_000,
+        maxRequests: 25,
+        keyPrefix: 'auth',
+        trustProxy: effectiveTrustProxy,
+        isProduction: isProd,
+      });
 
   const formLimiter = options.disableRateLimit
     ? async (_c: unknown, next: () => Promise<void>) => next()
-    : createRateLimiter({ windowMs: 60_000, maxRequests: 15, keyPrefix: 'form' });
+    : createRateLimiter({
+        windowMs: 60_000,
+        maxRequests: 15,
+        keyPrefix: 'form',
+        trustProxy: effectiveTrustProxy,
+        isProduction: isProd,
+      });
 
   // ============================================================
   // HEALTH
@@ -105,6 +160,7 @@ export function createApp(ctx: DbContext, options: CreateAppOptions = {}) {
       version: '2.0.0',
       learningPathsCount: levelCount,
       paymentsEnabled: false,
+      demoAccountsEnabled: effectiveDemoAccountsEnabled,
       aiMode: config.aiApiKey ? config.aiProvider : 'local-zero-cost',
     });
   });
@@ -168,7 +224,7 @@ export function createApp(ctx: DbContext, options: CreateAppOptions = {}) {
       insertConsent.run(`cns_${crypto.randomUUID().slice(0, 12)}`, userId, ct, initialGranted, now);
     }
 
-    createSession(ctx, c, userId);
+    createSession(ctx, c, userId, { isProduction: isProd });
     const consents = getUserConsents(ctx, userId);
 
     return c.json(
@@ -217,6 +273,16 @@ export function createApp(ctx: DbContext, options: CreateAppOptions = {}) {
       );
     }
 
+    if (isProd && Boolean(row.is_demo_account)) {
+      return c.json(
+        {
+          error: 'DEMO_DISABLED_IN_PRODUCTION',
+          message: 'Demo hesapları üretim ortamında devre dışıdır.',
+        },
+        403,
+      );
+    }
+
     if (row.status !== 'ACTIVE') {
       return c.json(
         { error: 'ACCOUNT_SUSPENDED', message: 'Hesabınız şu anda aktif değildir.' },
@@ -225,7 +291,7 @@ export function createApp(ctx: DbContext, options: CreateAppOptions = {}) {
     }
 
     const userId = String(row.id);
-    createSession(ctx, c, userId);
+    createSession(ctx, c, userId, { isProduction: isProd });
     const consents = getUserConsents(ctx, userId);
 
     return c.json({
@@ -249,6 +315,12 @@ export function createApp(ctx: DbContext, options: CreateAppOptions = {}) {
   app.post('/api/auth/logout', (c) => {
     destroySession(ctx, c);
     return c.json({ ok: true });
+  });
+
+  app.post('/api/auth/logout-all', requireAuth, (c) => {
+    const user = c.get('user')!;
+    const revokedSessions = destroyAllUserSessions(ctx, user.id, c);
+    return c.json({ ok: true, revokedSessions });
   });
 
   app.get('/api/auth/me', (c) => {
